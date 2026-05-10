@@ -1,0 +1,12 @@
+{
+  "name": "kiro-account-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kiro 账号刷新和导入管理界面",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

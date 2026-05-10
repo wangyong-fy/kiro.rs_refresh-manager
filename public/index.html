@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiro 账号刷新</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #172033;
+      --muted: #647084;
+      --line: #d9e0ea;
+      --accent: #1f6feb;
+      --accent-dark: #1458bd;
+      --ok: #16794c;
+      --warn: #a15c00;
+      --bad: #b42318;
+      --chip: #eef3f8;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+    .wrap {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+    }
+    .top {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+    main {
+      padding: 18px 0 28px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .panel h2 {
+      margin: 0;
+      padding: 14px 16px;
+      font-size: 15px;
+      border-bottom: 1px solid var(--line);
+    }
+    .form {
+      padding: 14px 16px 16px;
+      display: grid;
+      gap: 12px;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%;
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0 10px;
+      color: var(--text);
+      background: #fff;
+      font: inherit;
+    }
+    input:focus {
+      outline: 2px solid rgba(31, 111, 235, .18);
+      border-color: var(--accent);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .divider {
+      height: 1px;
+      background: var(--line);
+      margin: 2px 0;
+    }
+    .hint {
+      margin: -4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .timer-state {
+      min-height: 20px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(15, 23, 42, .42);
+      z-index: 20;
+      padding: 18px;
+    }
+    .dialog-backdrop.open { display: grid; }
+    .dialog {
+      width: min(760px, 100%);
+      max-height: min(760px, calc(100vh - 36px));
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 18px 48px rgba(15, 23, 42, .22);
+      overflow: hidden;
+    }
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .dialog-header h2 {
+      padding: 0;
+      border: 0;
+    }
+    .dialog-body {
+      padding: 14px 16px;
+      display: grid;
+      gap: 10px;
+      overflow: auto;
+    }
+    textarea {
+      width: 100%;
+      min-height: 320px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px;
+      color: var(--text);
+      font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    }
+    textarea:focus {
+      outline: 2px solid rgba(31, 111, 235, .18);
+      border-color: var(--accent);
+    }
+    .dialog-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+    }
+    button {
+      height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0 12px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+      font-weight: 650;
+    }
+    button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--accent-dark); }
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--line);
+    }
+    .stat {
+      padding: 12px 14px;
+      border-right: 1px solid var(--line);
+    }
+    .stat:last-child { border-right: 0; }
+    .stat strong {
+      display: block;
+      font-size: 22px;
+      line-height: 1.1;
+    }
+    .stat span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .table-wrap {
+      overflow: auto;
+      max-height: 430px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #fbfcfe;
+      color: var(--muted);
+      font-size: 12px;
+      z-index: 1;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--chip);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .badge.ok { color: var(--ok); background: #e8f6ee; }
+    .badge.bad { color: var(--bad); background: #fdeceb; }
+    .badge.warn { color: var(--warn); background: #fff3df; }
+    .log {
+      height: 260px;
+      overflow: auto;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      background: #111827;
+      color: #dbe4ef;
+      border-radius: 0 0 8px 8px;
+    }
+    .muted { color: var(--muted); }
+    .statusline {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .progress {
+      height: 8px;
+      background: #e8edf4;
+      border-radius: 99px;
+      overflow: hidden;
+      flex: 1;
+    }
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width .18s ease;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat:nth-child(2) { border-right: 0; }
+      .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <h1>Kiro 账号刷新</h1>
+      <span class="muted" id="connectionState">空闲</span>
+    </div>
+  </header>
+
+  <main class="wrap grid">
+    <section class="panel">
+      <h2>服务配置</h2>
+      <div class="form">
+        <label>服务地址
+          <input id="baseUrl" type="text" spellcheck="false" placeholder="http://127.0.0.1:8990">
+        </label>
+        <label>Admin API 密钥
+          <input id="adminKey" type="password" spellcheck="false" placeholder="sk-admin-...">
+        </label>
+        <div class="row">
+          <label>并发数
+            <input id="concurrency" type="number" min="1" max="20" value="2">
+          </label>
+          <label>超时时间（毫秒）
+            <input id="timeoutMs" type="number" min="1000" step="1000" value="60000">
+          </label>
+        </div>
+        <label class="check"><input id="includeDisabled" type="checkbox"> 包含已禁用账号</label>
+        <label class="check"><input id="selectedOnly" type="checkbox"> 只刷新勾选的账号</label>
+        <div class="actions">
+          <button id="saveSettingsBtn" class="primary">保存配置</button>
+          <button id="loadBtn">读取账号</button>
+          <button id="runBtn">开始刷新</button>
+          <button id="openImportBtn">导入账号 JSON</button>
+          <button id="clearBtn">清空日志</button>
+        </div>
+        <div class="divider"></div>
+        <h2 style="padding:0;border:0;font-size:14px;">轮询刷新</h2>
+        <p class="hint">轮询任务会每隔一段时间刷新所有未禁用账号。启动新轮询会先取消旧轮询。</p>
+        <div class="row">
+          <label>间隔小时
+            <input id="scheduleHours" type="number" min="0" max="999" value="1">
+          </label>
+          <label>间隔分钟
+            <input id="scheduleMinutes" type="number" min="1" max="59" value="0">
+          </label>
+        </div>
+        <div class="actions">
+          <button id="startScheduleBtn" class="primary">启动轮询</button>
+          <button id="stopScheduleBtn">停止轮询</button>
+          <button id="runScheduleNowBtn">立即执行轮询</button>
+        </div>
+        <div id="scheduleState" class="timer-state">轮询任务未启动。</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="stats">
+        <div class="stat"><strong id="totalCount">0</strong><span>账号总数</span></div>
+        <div class="stat"><strong id="availableCount">0</strong><span>可用账号</span></div>
+        <div class="stat"><strong id="targetCount">0</strong><span>待刷新</span></div>
+        <div class="stat"><strong id="doneCount">0</strong><span>已完成</span></div>
+      </div>
+      <div class="statusline">
+        <div class="progress"><div id="bar" class="bar"></div></div>
+        <span id="runState" class="muted">就绪</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><input id="selectAll" type="checkbox"></th>
+              <th>ID</th>
+              <th>邮箱</th>
+              <th>认证方式</th>
+              <th>端点</th>
+              <th>禁用</th>
+              <th>过期时间</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody id="accountsBody">
+            <tr><td colspan="8" class="muted">还没有读取账号。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="log" class="log"></div>
+    </section>
+  </main>
+
+  <div id="importDialog" class="dialog-backdrop">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+      <div class="dialog-header">
+        <h2 id="importTitle">导入账号 JSON</h2>
+        <button id="closeImportBtn" type="button">关闭</button>
+      </div>
+      <div class="dialog-body">
+        <p class="hint">可以粘贴单个账号对象，也可以粘贴账号数组。字段名使用 credentials.json 的格式，例如 refreshToken、authMethod、clientId、clientSecret、kiroApiKey。</p>
+        <textarea id="importJson" spellcheck="false" placeholder='[
+  {
+    "refreshToken": "你的刷新 token",
+    "authMethod": "social",
+    "priority": 0
+  }
+]'></textarea>
+        <div id="importState" class="timer-state">等待输入。</div>
+      </div>
+      <div class="dialog-footer">
+        <button id="cancelImportBtn" type="button">取消</button>
+        <button id="submitImportBtn" class="primary" type="button">开始导入</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    const state = {
+      accounts: [],
+      statusById: new Map(),
+      running: false,
+      targetCount: 0,
+      done: 0,
+      scheduleTimer: null,
+      scheduleNextAt: null,
+      scheduleTickTimer: null,
+      scheduleEnabled: false,
+      logPollTimer: null,
+      lastLogKey: '',
+    };
+
+    function appendLog(message, ts) {
+      const line = document.createElement('div');
+      const date = ts ? new Date(ts) : new Date();
+      line.textContent = '[' + date.toLocaleTimeString() + '] ' + message;
+      el('log').appendChild(line);
+      el('log').scrollTop = el('log').scrollHeight;
+    }
+
+    function log(message) {
+      appendLog(message);
+    }
+
+    function renderServerLogs(logs) {
+      const key = JSON.stringify((logs || []).slice(-5));
+      if (key === state.lastLogKey) return;
+      state.lastLogKey = key;
+      el('log').innerHTML = '';
+      for (const item of logs || []) {
+        appendLog(item.message, item.ts);
+      }
+    }
+
+    function payload() {
+      return {
+        baseUrl: el('baseUrl').value.trim(),
+        adminKey: el('adminKey').value.trim(),
+        concurrency: Number(el('concurrency').value || 2),
+        timeoutMs: Number(el('timeoutMs').value || 60000),
+        includeDisabled: el('includeDisabled').checked,
+      };
+    }
+
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || JSON.stringify(data));
+      return data;
+    }
+
+    function openImportDialog() {
+      el('importDialog').classList.add('open');
+      el('importState').textContent = '等待输入。';
+      setTimeout(() => el('importJson').focus(), 0);
+    }
+
+    function closeImportDialog() {
+      el('importDialog').classList.remove('open');
+    }
+
+    async function submitImport() {
+      let parsed;
+      try {
+        parsed = JSON.parse(el('importJson').value.trim());
+      } catch (error) {
+        el('importState').textContent = 'JSON 解析失败：' + error.message;
+        return;
+      }
+
+      const credentials = Array.isArray(parsed) ? parsed : [parsed];
+      if (!credentials.length || credentials.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) {
+        el('importState').textContent = '导入内容必须是账号对象或账号数组。';
+        return;
+      }
+
+      el('submitImportBtn').disabled = true;
+      el('importState').textContent = '正在导入 ' + credentials.length + ' 个账号...';
+      try {
+        const data = await postJson('/api/import', { ...payload(), credentials });
+        el('importState').textContent = '导入完成：成功 ' + data.success + ' 个，失败 ' + data.failed + ' 个。';
+        log('导入完成：成功=' + data.success + '，失败=' + data.failed);
+        await loadUiState();
+        await loadAccounts();
+      } catch (error) {
+        el('importState').textContent = '导入失败：' + error.message;
+        log('导入失败：' + error.message);
+        await loadUiState();
+      } finally {
+        el('submitImportBtn').disabled = false;
+      }
+    }
+
+    async function loadDefaults() {
+      const res = await fetch('/api/defaults');
+      const data = await res.json();
+      el('baseUrl').value = data.baseUrl || '';
+      el('adminKey').value = data.adminKey || '';
+      el('concurrency').value = data.concurrency || 2;
+      el('timeoutMs').value = data.timeoutMs || 60000;
+      if (!data.saved) {
+        log('配置为空，请填写服务地址和 Admin API 密钥后点击“保存配置”。');
+      }
+    }
+
+    function hasRequiredSettings() {
+      return Boolean(el('baseUrl').value.trim() && el('adminKey').value.trim());
+    }
+
+    async function saveSettings() {
+      try {
+        const data = await postJson('/api/settings', payload());
+        el('baseUrl').value = data.settings.baseUrl || '';
+        el('adminKey').value = data.settings.adminKey || '';
+        el('concurrency').value = data.settings.concurrency || 2;
+        el('timeoutMs').value = data.settings.timeoutMs || 60000;
+        log('配置已保存。');
+        await loadUiState();
+        if (hasRequiredSettings()) await loadAccounts();
+      } catch (error) {
+        log('保存配置失败：' + error.message);
+      }
+    }
+
+    async function loadUiState() {
+      const res = await fetch('/api/ui-state');
+      const data = await res.json();
+      renderServerLogs(data.logs || []);
+      applyScheduleSnapshot(data.schedule || {});
+    }
+
+    async function loadAccounts() {
+      setBusy(true, '读取中');
+      try {
+        const data = await postJson('/api/credentials', payload());
+        state.accounts = data.credentials || [];
+        state.statusById.clear();
+        el('totalCount').textContent = data.total ?? state.accounts.length;
+        el('availableCount').textContent = data.available ?? state.accounts.filter((a) => !a.disabled).length;
+        el('targetCount').textContent = computeTargets().length;
+        el('doneCount').textContent = '0';
+        el('bar').style.width = '0%';
+        renderAccounts();
+        log('已读取 ' + state.accounts.length + ' 个账号。');
+      } catch (error) {
+        log('读取失败：' + error.message);
+      } finally {
+        setBusy(false, '就绪');
+      }
+    }
+
+    function computeTargets() {
+      const includeDisabled = el('includeDisabled').checked;
+      const selectedOnly = el('selectedOnly').checked;
+      const selected = selectedIds();
+      return state.accounts.filter((item) => {
+        if (!includeDisabled && item.disabled) return false;
+        if (selectedOnly && !selected.has(Number(item.id))) return false;
+        return true;
+      });
+    }
+
+    function selectedIds() {
+      return new Set(Array.from(document.querySelectorAll('.account-check:checked')).map((node) => Number(node.value)));
+    }
+
+    function renderAccounts() {
+      const body = el('accountsBody');
+      body.innerHTML = '';
+      if (!state.accounts.length) {
+        body.innerHTML = '<tr><td colspan="8" class="muted">还没有读取账号。</td></tr>';
+        return;
+      }
+      for (const item of state.accounts) {
+        const tr = document.createElement('tr');
+        const status = state.statusById.get(Number(item.id)) || 'idle';
+        tr.innerHTML =
+          '<td><input class="account-check" type="checkbox" value="' + escapeHtml(item.id) + '"></td>' +
+          '<td>#' + escapeHtml(item.id) + '</td>' +
+          '<td>' + escapeHtml(item.email || '-') + '</td>' +
+          '<td>' + badge(item.authMethod || '-', item.apiKeyHash || item.authMethod === 'api_key' ? 'warn' : '') + '</td>' +
+          '<td>' + escapeHtml(item.endpoint || '-') + '</td>' +
+          '<td>' + (item.disabled ? badge('是', 'bad') : badge('否', 'ok')) + '</td>' +
+          '<td>' + escapeHtml(formatDate(item.expiresAt)) + '</td>' +
+          '<td>' + statusBadge(status) + '</td>';
+        body.appendChild(tr);
+      }
+      document.querySelectorAll('.account-check').forEach((node) => {
+        node.addEventListener('change', () => {
+          el('targetCount').textContent = computeTargets().length;
+        });
+      });
+    }
+
+    function badge(text, kind) {
+      return '<span class="badge ' + kind + '">' + escapeHtml(text) + '</span>';
+    }
+
+    function statusBadge(status) {
+      if (status === 'ok') return badge('成功', 'ok');
+      if (status === 'failed') return badge('失败', 'bad');
+      if (status === 'running') return badge('刷新中', 'warn');
+      if (status === 'skipped') return badge('跳过', 'warn');
+      return badge('待处理', '');
+    }
+
+    function formatDate(value) {
+      if (!value) return '-';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      return date.toLocaleString();
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      }[ch]));
+    }
+
+    function setBusy(running, label) {
+      state.running = running;
+      el('loadBtn').disabled = running;
+      el('runBtn').disabled = running;
+      el('connectionState').textContent = label;
+      el('runState').textContent = label;
+    }
+
+    function scheduleIntervalMs() {
+      const hours = Number(el('scheduleHours').value || 0);
+      const minutes = Number(el('scheduleMinutes').value || 0);
+      const totalMinutes = hours * 60 + minutes;
+      if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) {
+        throw new Error('轮询间隔必须大于 0 分钟');
+      }
+      return totalMinutes * 60 * 1000;
+    }
+
+    function formatRemaining(ms) {
+      const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      if (hours > 0) return hours + '小时' + minutes + '分' + seconds + '秒';
+      if (minutes > 0) return minutes + '分' + seconds + '秒';
+      return seconds + '秒';
+    }
+
+    function updateScheduleState() {
+      if (!state.scheduleEnabled || !state.scheduleNextAt) {
+        el('scheduleState').textContent = '轮询任务未启动。';
+        return;
+      }
+      const next = state.scheduleNextAt.toLocaleString();
+      const remaining = formatRemaining(state.scheduleNextAt.getTime() - Date.now());
+      const running = state.scheduleRunning ? '，当前正在执行刷新' : '';
+      el('scheduleState').textContent = '轮询任务已启动。下次执行：' + next + '，剩余：' + remaining + running;
+    }
+
+    function clearScheduleTimer() {
+      if (state.scheduleTimer) clearTimeout(state.scheduleTimer);
+      if (state.scheduleTickTimer) clearInterval(state.scheduleTickTimer);
+      state.scheduleTimer = null;
+      state.scheduleTickTimer = null;
+      state.scheduleNextAt = null;
+      state.scheduleEnabled = false;
+      state.scheduleRunning = false;
+      updateScheduleState();
+    }
+
+    function applyScheduleSnapshot(schedule) {
+      state.scheduleEnabled = Boolean(schedule.enabled);
+      state.scheduleRunning = Boolean(schedule.running);
+      state.scheduleNextAt = schedule.nextAt ? new Date(schedule.nextAt) : null;
+      if (schedule.intervalMs) {
+        const totalMinutes = Math.round(schedule.intervalMs / 60000);
+        el('scheduleHours').value = Math.floor(totalMinutes / 60);
+        el('scheduleMinutes').value = totalMinutes % 60;
+      }
+      updateScheduleState();
+      if (!state.scheduleTickTimer) {
+        state.scheduleTickTimer = setInterval(updateScheduleState, 1000);
+      }
+    }
+
+    async function updateServerSchedule(action, extra = {}) {
+      const res = await fetch('/api/schedule', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...payload(), action, ...extra }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || JSON.stringify(data));
+      applyScheduleSnapshot(data.schedule || {});
+      await loadUiState();
+    }
+
+    async function startSchedule() {
+      try {
+        const intervalMs = scheduleIntervalMs();
+        await updateServerSchedule('start', { intervalMs });
+        log('轮询任务已启动，间隔：' + formatRemaining(intervalMs) + '。如果已有旧轮询，会先取消旧轮询。');
+      } catch (error) {
+        log('启动轮询任务失败：' + error.message);
+      }
+    }
+
+    async function stopSchedule() {
+      try {
+        await updateServerSchedule('stop');
+        clearScheduleTimer();
+        log('轮询任务已停止。');
+      } catch (error) {
+        log('停止轮询任务失败：' + error.message);
+      }
+    }
+
+    async function runScheduleNow() {
+      try {
+        await updateServerSchedule('run-now');
+        log('已提交立即执行轮询任务。');
+      } catch (error) {
+        log('立即执行轮询失败：' + error.message);
+      }
+    }
+
+    async function runRefresh(options = {}) {
+      if (state.running) {
+        log('已有刷新任务正在执行，本次请求已跳过。');
+        return;
+      }
+      const body = payload();
+      if (options.scheduled) {
+        body.includeDisabled = false;
+      } else if (el('selectedOnly').checked) {
+        body.selectedIds = Array.from(selectedIds());
+      }
+      log(options.scheduled ? '轮询任务开始执行：刷新所有未禁用账号。' : '手动刷新开始执行。');
+      setBusy(true, '刷新中');
+      state.statusById.clear();
+      state.done = 0;
+      state.targetCount = options.scheduled
+        ? state.accounts.filter((item) => !item.disabled).length
+        : computeTargets().length;
+      el('targetCount').textContent = state.targetCount;
+      el('doneCount').textContent = '0';
+      el('bar').style.width = '0%';
+      renderAccounts();
+
+      try {
+        const res = await fetch('/api/run', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.error || JSON.stringify(data));
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const next = await reader.read();
+          if (next.done) break;
+          buffer += decoder.decode(next.value, { stream: true });
+          const lines = buffer.split('\\n');
+          buffer = lines.pop();
+          for (const line of lines) {
+            if (line.trim()) handleEvent(JSON.parse(line));
+          }
+        }
+        if (buffer.trim()) handleEvent(JSON.parse(buffer));
+      } catch (error) {
+        log('执行失败：' + error.message);
+      } finally {
+        setBusy(false, '就绪');
+        loadAccounts();
+      }
+    }
+
+    function handleEvent(event) {
+      if (event.type === 'log') {
+        log(event.message);
+      } else if (event.type === 'summary') {
+        state.targetCount = event.targetCount || 0;
+        el('totalCount').textContent = event.total ?? el('totalCount').textContent;
+        el('availableCount').textContent = event.available ?? el('availableCount').textContent;
+        el('targetCount').textContent = state.targetCount;
+        log('待刷新账号数：' + state.targetCount);
+      } else if (event.type === 'account') {
+        state.statusById.set(Number(event.id), event.status);
+        if (['ok', 'failed', 'skipped'].includes(event.status)) state.done += 1;
+        el('doneCount').textContent = state.done;
+        const pct = state.targetCount ? Math.round(state.done / state.targetCount * 100) : 0;
+        el('bar').style.width = pct + '%';
+        renderAccounts();
+        log(event.message);
+      } else if (event.type === 'done') {
+        log('完成。成功=' + event.success + '，跳过=' + event.skipped + '，失败=' + event.failed);
+      } else if (event.type === 'error') {
+        log('错误：' + event.message);
+      }
+    }
+
+    el('loadBtn').addEventListener('click', loadAccounts);
+    el('runBtn').addEventListener('click', runRefresh);
+    el('saveSettingsBtn').addEventListener('click', saveSettings);
+    el('openImportBtn').addEventListener('click', openImportDialog);
+    el('closeImportBtn').addEventListener('click', closeImportDialog);
+    el('cancelImportBtn').addEventListener('click', closeImportDialog);
+    el('submitImportBtn').addEventListener('click', submitImport);
+    el('importDialog').addEventListener('click', (event) => {
+      if (event.target === el('importDialog')) closeImportDialog();
+    });
+    el('clearBtn').addEventListener('click', async () => {
+      el('log').innerHTML = '';
+      state.lastLogKey = '';
+      await fetch('/api/logs/clear', { method: 'POST' });
+    });
+    el('startScheduleBtn').addEventListener('click', startSchedule);
+    el('stopScheduleBtn').addEventListener('click', stopSchedule);
+    el('runScheduleNowBtn').addEventListener('click', runScheduleNow);
+    el('selectAll').addEventListener('change', (event) => {
+      document.querySelectorAll('.account-check').forEach((node) => { node.checked = event.target.checked; });
+      el('targetCount').textContent = computeTargets().length;
+    });
+    el('includeDisabled').addEventListener('change', () => { el('targetCount').textContent = computeTargets().length; });
+    el('selectedOnly').addEventListener('change', () => { el('targetCount').textContent = computeTargets().length; });
+
+    loadDefaults()
+      .then(loadUiState)
+      .then(() => {
+        if (hasRequiredSettings()) return loadAccounts();
+        return null;
+      })
+      .then(() => {
+        log('就绪。');
+        state.logPollTimer = setInterval(loadUiState, 5000);
+      });
+  </script>
+</body>
+</html>
